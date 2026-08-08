@@ -1,24 +1,43 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:8080/api/trips';
+const API_URL = 'http://localhost:8081/api/trips';
+const HEALTH_URL = 'http://localhost:8081/api/health';
+
+export const checkHealth = async () => {
+    try {
+        const response = await axios.get(HEALTH_URL, { timeout: 3000 });
+        return response.data;
+    } catch (error) {
+        return { status: 'offline' };
+    }
+};
 
 export const generateTrip = async (tripData) => {
-    // Placeholder implementation
-    console.log("Generating trip with data: ", tripData);
     const response = await axios.post(`${API_URL}/generate`, tripData);
     return response.data;
 };
 
-export const saveTrip = async (tripData) => {
-    // Placeholder implementation
-    console.log("Saving trip: ", tripData);
-    const response = await axios.post(`${API_URL}/save`, tripData);
+export const saveTrip = async (tripResponse) => {
+    const response = await axios.post(`${API_URL}/save`, tripResponse);
+    return response.data;
+};
+
+export const sendTripEmail = async (email, tripData) => {
+    const response = await axios.post(`${API_URL}/email`, { email, tripData });
     return response.data;
 };
 
 export const getTrips = async () => {
-    // Placeholder implementation
-    console.log("Fetching saved trips");
     const response = await axios.get(API_URL);
+    return response.data;
+};
+
+export const getTripById = async (id) => {
+    const response = await axios.get(`${API_URL}/${id}`);
+    return response.data;
+};
+
+export const deleteTrip = async (id) => {
+    const response = await axios.delete(`${API_URL}/${id}`);
     return response.data;
 };

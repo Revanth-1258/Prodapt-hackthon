@@ -1,32 +1,40 @@
 package com.travelplanner.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import lombok.Data;
+import lombok.*;
 
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class TripRequest {
 
-    @NotBlank
+    private String startLocation;
+
+    @NotBlank(message = "Destination is required")
     private String destination;
 
-    @NotNull
-    @Positive
+    private String travelDates;
+
+    private String transportationMode; // Flight, Train, Bus, Car
+
     private Integer days;
 
-    @NotNull
-    @Positive
+    private Integer passengers; // Number of members/travelers
+
+    @NotNull(message = "Budget is required")
+    @Min(value = 50, message = "Minimum budget is $50")
     private Double budget;
 
-    @NotBlank
+    @NotBlank(message = "Travel style is required")
     private String travelStyle;
 
-    public String getDestination() { return destination; }
-    public void setDestination(String destination) { this.destination = destination; }
-    public Integer getDays() { return days; }
-    public void setDays(Integer days) { this.days = days; }
-    public Double getBudget() { return budget; }
-    public void setBudget(Double budget) { this.budget = budget; }
-    public String getTravelStyle() { return travelStyle; }
-    public void setTravelStyle(String travelStyle) { this.travelStyle = travelStyle; }
+    private List<String> interests;
+
+    private String apiKey;
 }

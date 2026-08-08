@@ -1,22 +1,32 @@
 package com.travelplanner.dto;
 
-import lombok.Data;
+import lombok.*;
 
 import java.util.List;
 import java.util.Map;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class TripResponse {
-    private String itinerary;
+    private Long id;
+    private String startLocation;
+    private String destination;
+    private String travelDates;
+    private String selectedTransportMode;
+    private List<TransportationOptionDto> transportationOptions;
+    private Integer passengers;
+    private Integer days;
+    private Double budget;
+    private String travelStyle;
+    private List<String> interests;
+    private String itinerarySummary;
+    private List<DailyPlanDto> dailyPlans;
     private Map<String, Double> budgetBreakdown;
     private List<String> packingList;
     private List<String> travelTips;
-
-    public String getItinerary() { return itinerary; }
-    public void setItinerary(String itinerary) { this.itinerary = itinerary; }
-    public Map<String, Double> getBudgetBreakdown() { return budgetBreakdown; }
-    public void setBudgetBreakdown(Map<String, Double> budgetBreakdown) { this.budgetBreakdown = budgetBreakdown; }
-    public List<String> getPackingList() { return packingList; }
-    public void setPackingList(List<String> packingList) { this.packingList = packingList; }
-    public List<String> getTravelTips() { return travelTips; }
-    public void setTravelTips(List<String> travelTips) { this.travelTips = travelTips; }
+    private String weatherAdvice;
+    private String createdAt;
 }
