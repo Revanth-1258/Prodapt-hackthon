@@ -140,29 +140,51 @@ const Result = ({ user }) => {
 
       {/* Day by Day Schedule */}
       <div>
-        <h2 style={{ fontSize: '1.4rem', marginBottom: '16px' }}>Day-by-Day Schedule ({trip.days} Days)</h2>
+        <h2 style={{ fontSize: '1.4rem', marginBottom: '16px' }}>Day-by-Day Detailed Schedule ({trip.days} Days)</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {trip.dailyPlans?.map((day) => (
-            <div key={day.dayNumber} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>
-                <h3 style={{ fontSize: '1.1rem', color: 'var(--primary)' }}>Day {day.dayNumber}: {day.title}</h3>
+            <div key={day.dayNumber} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>Day {day.dayNumber}: {day.title}</h3>
                 <span className="badge badge-gray">Est. Cost: ₹{day.estimatedCost?.toLocaleString('en-IN')}</span>
               </div>
 
+              {/* Time Slots */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', fontSize: '0.925rem' }}>
                 <div>
-                  <strong>Morning:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.morningActivity}</span>
+                  <strong>🌅 Morning:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.morningActivity}</span>
                 </div>
                 <div>
-                  <strong>Afternoon:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.afternoonActivity}</span>
+                  <strong>☀️ Afternoon:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.afternoonActivity}</span>
                 </div>
                 <div>
-                  <strong>Evening:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.eveningActivity}</span>
+                  <strong>🌙 Evening:</strong> <span style={{ color: 'var(--text-muted)' }}>{day.eveningActivity}</span>
                 </div>
               </div>
 
+              {/* Rich Details Cards Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px', marginTop: '4px' }}>
+                {day.mustVisitPlaces && (
+                  <div style={{ fontSize: '0.85rem', background: '#f0fdf4', border: '1px solid #dcfce7', color: '#166534', padding: '10px 12px', borderRadius: 'var(--radius-sm)' }}>
+                    📍 <strong>Key Attractions:</strong> {day.mustVisitPlaces}
+                  </div>
+                )}
+
+                {day.culinaryHighlights && (
+                  <div style={{ fontSize: '0.85rem', background: '#fff7ed', border: '1px solid #ffedd5', color: '#c2410c', padding: '10px 12px', borderRadius: 'var(--radius-sm)' }}>
+                    🍴 <strong>Local Dining:</strong> {day.culinaryHighlights}
+                  </div>
+                )}
+              </div>
+
+              {day.dailyInsiderTip && (
+                <div style={{ fontSize: '0.85rem', background: '#eff6ff', border: '1px solid #dbeafe', color: '#1e40af', padding: '10px 12px', borderRadius: 'var(--radius-sm)' }}>
+                  💡 <strong>Insider Tip:</strong> {day.dailyInsiderTip}
+                </div>
+              )}
+
               {day.accommodation && (
-                <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', background: '#f8fafc', padding: '8px 12px', borderRadius: 'var(--radius-sm)' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', background: '#f8fafc', border: '1px solid #f1f5f9', padding: '8px 12px', borderRadius: 'var(--radius-sm)' }}>
                   🏨 <strong>Stay:</strong> {day.accommodation}
                 </div>
               )}

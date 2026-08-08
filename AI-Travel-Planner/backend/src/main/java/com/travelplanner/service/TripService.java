@@ -144,7 +144,7 @@ public class TripService {
         TripResponse trip = emailRequest.getTripData();
 
         StringBuilder sb = new StringBuilder();
-        sb.append("✈️ AI Travel Planner - Your Trip Itinerary\n\n");
+        sb.append("✈️ AI Travel Planner - Detailed Trip Itinerary\n\n");
         if (trip.getStartLocation() != null) {
             sb.append("From: ").append(trip.getStartLocation()).append("\n");
         }
@@ -162,32 +162,28 @@ public class TripService {
         sb.append("Total Budget: ₹").append(String.format("%,.2f", trip.getBudget())).append("\n");
         sb.append("Travel Style: ").append(trip.getTravelStyle()).append("\n\n");
 
-        if (trip.getTransportationOptions() != null && !trip.getTransportationOptions().isEmpty()) {
-            sb.append("--- ROUND-TRIP TRANSPORTATION ESTIMATES ---\n");
-            for (TransportationOptionDto opt : trip.getTransportationOptions()) {
-                if (opt.isAvailable()) {
-                    sb.append(opt.getIcon()).append(" ").append(opt.getMode()).append(": ₹")
-                      .append(String.format("%,.2f", opt.getCostPerPerson())).append("/person (₹")
-                      .append(String.format("%,.2f", opt.getRoundTripCost())).append(" total return for ")
-                      .append(opt.getPassengers()).append(" member(s))\n");
-                }
-            }
-            sb.append("\n");
-        }
-
         if (trip.getItinerarySummary() != null) {
             sb.append("Summary:\n").append(trip.getItinerarySummary()).append("\n\n");
         }
 
         if (trip.getDailyPlans() != null && !trip.getDailyPlans().isEmpty()) {
-            sb.append("--- DAY-BY-DAY SCHEDULE ---\n");
+            sb.append("--- DETAILED DAY-BY-DAY SCHEDULE ---\n");
             for (DailyPlanDto day : trip.getDailyPlans()) {
                 sb.append("\nDay ").append(day.getDayNumber()).append(": ").append(day.getTitle()).append("\n");
-                sb.append(" - Morning: ").append(day.getMorningActivity()).append("\n");
-                sb.append(" - Afternoon: ").append(day.getAfternoonActivity()).append("\n");
-                sb.append(" - Evening: ").append(day.getEveningActivity()).append("\n");
+                sb.append(" 🌅 Morning: ").append(day.getMorningActivity()).append("\n");
+                sb.append(" ☀️ Afternoon: ").append(day.getAfternoonActivity()).append("\n");
+                sb.append(" 🌙 Evening: ").append(day.getEveningActivity()).append("\n");
+                if (day.getMustVisitPlaces() != null) {
+                    sb.append(" 📍 Key Attractions: ").append(day.getMustVisitPlaces()).append("\n");
+                }
+                if (day.getCulinaryHighlights() != null) {
+                    sb.append(" 🍴 Local Dining: ").append(day.getCulinaryHighlights()).append("\n");
+                }
+                if (day.getDailyInsiderTip() != null) {
+                    sb.append(" 💡 Insider Tip: ").append(day.getDailyInsiderTip()).append("\n");
+                }
                 if (day.getAccommodation() != null) {
-                    sb.append(" - Stay: ").append(day.getAccommodation()).append("\n");
+                    sb.append(" 🏨 Accommodation: ").append(day.getAccommodation()).append("\n");
                 }
             }
         }
@@ -205,7 +201,7 @@ public class TripService {
             try {
                 SimpleMailMessage message = new SimpleMailMessage();
                 message.setTo(recipient);
-                message.setSubject("Your Travel Itinerary for " + trip.getDestination());
+                message.setSubject("Detailed Travel Itinerary for " + trip.getDestination());
                 message.setText(emailBody);
                 mailSender.send(message);
                 System.out.println("Email sent successfully via JavaMailSender to " + recipient);
@@ -218,7 +214,7 @@ public class TripService {
 
         return Map.of(
                 "status", "success",
-                "message", "Itinerary copy successfully sent to " + recipient
+                "message", "Detailed itinerary copy successfully sent to " + recipient
         );
     }
 
@@ -242,8 +238,8 @@ public class TripService {
         int passengers = request.getPassengers() != null ? request.getPassengers() : 1;
 
         String prompt = String.format(
-                "Create a detailed %d-day travel itinerary for %d passenger(s) starting from %s to %s for dates '%s' via %s with a total budget of ₹%s INR. Travel style: %s. Interests: %s." +
-                " Return strictly a JSON object with keys: itinerarySummary (string), dailyPlans (array of {dayNumber, title, morningActivity, afternoonActivity, eveningActivity, estimatedCost, accommodation}), budgetBreakdown (map of accommodation, food, transportation, activities, misc numbers), packingList (string array), travelTips (string array), weatherAdvice (string). All cost figures must be in INR (Indian Rupees ₹).",
+                "Create an ultra-detailed %d-day travel itinerary for %d passenger(s) starting from %s to %s for dates '%s' via %s with a total budget of ₹%s INR. Travel style: %s. Interests: %s." +
+                " Return strictly a JSON object with keys: itinerarySummary (string), dailyPlans (array of {dayNumber, title, morningActivity, afternoonActivity, eveningActivity, estimatedCost, accommodation, culinaryHighlights, mustVisitPlaces, dailyInsiderTip}), budgetBreakdown (map of accommodation, food, transportation, activities, misc numbers), packingList (string array), travelTips (string array), weatherAdvice (string). Provide specific landmark names, famous restaurants, and insider tips for every day. All cost figures must be in INR (Indian Rupees ₹).",
                 request.getDays(), passengers, startStr, request.getDestination(), datesStr, modeStr, request.getBudget(), request.getTravelStyle(),
                 request.getInterests() != null ? String.join(", ", request.getInterests()) : "General sightseeing"
         );
@@ -344,25 +340,49 @@ public class TripService {
 
         List<DailyPlanDto> dailyPlans = new ArrayList<>();
         String[] morningActivities = {
-                "Departure from " + startLoc + " via " + activeOption.getMode() + " for " + passengers + " traveler(s) & arrival in " + dest + ". Check-in & morning walking tour",
-                "Breakfast at a highly-rated local eatery, followed by exploring scenic viewpoints",
-                "Visit top cultural museums & famous architectural monuments before crowd hours",
-                "Morning stroll through vibrant local markets, flower bazaars & heritage streets",
-                "Scenic morning coastal walk / park excursion with local coffee sampling"
+                "Departure from " + startLoc + " via " + activeOption.getMode() + " for " + passengers + " traveler(s). Arrival in " + dest + ", hotel check-in & morning heritage walking tour",
+                "Artisan breakfast at a famous local bakery, followed by exploring scenic hill viewpoints & photography spots",
+                "Early morning visit to top UNESCO cultural heritage sites, cathedrals & architectural monuments before crowd hours",
+                "Guided morning stroll through vibrant local spice markets, flower bazaars & historic old town alleys",
+                "Scenic morning coastal/nature walk, park excursion, and specialty local coffee sampling"
         };
         String[] afternoonActivities = {
-                "Authentic regional lunch experience, followed by visiting art galleries and craft shops",
-                "Guided food tasting tour sampling signature local street delicacies & chai",
-                "Interactive cultural workshop, boat cruise, or guided neighborhood discovery",
-                "Relaxing afternoon at iconic gardens, historical plazas, and artisan boutiques",
-                "Panoramic viewpoint tour, souvenir shopping, and visiting landmark cathedrals/temples"
+                "Authentic regional lunch experience at a top-rated local bistro, followed by visiting art galleries and artisan craft workshops",
+                "Guided street food tasting tour sampling signature delicacies, regional snacks & authentic teas",
+                "Interactive cultural masterclass workshop, river boat cruise, or guided neighborhood discovery",
+                "Relaxing afternoon at iconic botanical gardens, historical plazas, and boutique artisan markets",
+                "Panoramic city viewpoint tour, souvenir hunting, and visiting landmark cathedrals/temples"
         };
         String[] eveningActivities = {
-                "Sunset rooftop dinner with panoramic views & night market exploration",
-                "Traditional live musical/cultural performance followed by gourmet regional dining",
-                "Evening promenade walk, atmospheric lounges, and night photography spots",
-                "Cozy dining experience at a family-owned bistro followed by dessert crawl",
-                "Sunset boat cruise / scenic night walk highlighting illuminated city skyline"
+                "Sunset rooftop dining with panoramic skyline views & night market exploration",
+                "Traditional live musical/cultural dance performance followed by gourmet regional dinner",
+                "Evening promenade stroll, atmospheric waterfront lounges, and night photography",
+                "Cozy dining experience at a family-owned heritage eatery followed by a dessert crawl",
+                "Sunset boat cruise / scenic night walk highlighting illuminated city monuments & bridges"
+        };
+
+        String[] attractions = {
+                "Historic Center Plaza, Central Museum of Art & Old Heritage Clock Tower",
+                "Iconic Sunset Viewpoint, Botanical Conservatory & Artisan Craft Market",
+                "UNESCO World Heritage Cathedral, Royal Palace Grounds & Cultural Gallery",
+                "Historic Spice Bazaar, Promenade Walkway & Riverside Park",
+                "Grand Cathedral Square, National Monument Park & Waterfront Pier"
+        };
+
+        String[] dining = {
+                "Breakfast: Local Artisan Bakery • Lunch: Heritage Bistro • Dinner: Sunset Rooftop Restaurant",
+                "Breakfast: Cafe & Chai Lounge • Lunch: Famous Street Food Street • Dinner: Traditional Music Dining",
+                "Breakfast: Garden Bistro • Lunch: Waterfront Seafood Kitchen • Dinner: Old Town Fine Dining",
+                "Breakfast: Old Market Cafe • Lunch: Organic Farm-to-Table Bistro • Dinner: Heritage Family Eatery",
+                "Breakfast: Coastal Coffee House • Lunch: Panoramic View Restaurant • Dinner: Illumination Cruise Dining"
+        };
+
+        String[] tips = {
+                "Arrive 30 mins prior to walking tours. Rent local scooters or use verified ride-hailing for smooth transit.",
+                "Carry cash for small street markets and artisan vendors; photography is best between 4:30 PM and 6:00 PM.",
+                "Pre-book museum entry passes online to skip long queues during peak hours.",
+                "Try local specialty snacks from vendors with high footfall for the freshest flavor.",
+                "Wear comfortable walking shoes and keep a light jacket for breezy evening cruises."
         };
 
         for (int i = 1; i <= days; i++) {
@@ -374,6 +394,9 @@ public class TripService {
                     .morningActivity(morningActivities[idx])
                     .afternoonActivity(afternoonActivities[idx])
                     .eveningActivity(eveningActivities[idx])
+                    .mustVisitPlaces(attractions[idx])
+                    .culinaryHighlights(dining[idx])
+                    .dailyInsiderTip(tips[idx])
                     .estimatedCost(dailyCost)
                     .accommodation(String.format("%s boutique hotel / stay in central %s", style.equalsIgnoreCase("Luxury") ? "5-Star" : "Curated 4-Star", dest))
                     .build());

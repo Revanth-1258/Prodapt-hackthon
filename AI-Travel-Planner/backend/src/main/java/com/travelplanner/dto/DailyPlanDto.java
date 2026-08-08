@@ -15,4 +15,7 @@ public class DailyPlanDto {
     private String eveningActivity;
     private double estimatedCost;
     private String accommodation;
+    private String culinaryHighlights;
+    private String mustVisitPlaces;
+    private String dailyInsiderTip;
 }
