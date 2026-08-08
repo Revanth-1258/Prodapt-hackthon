@@ -13,7 +13,12 @@ export const checkHealth = async () => {
 };
 
 export const generateTrip = async (tripData) => {
-    const response = await axios.post(`${API_URL}/generate`, tripData);
+    const savedApiKey = localStorage.getItem('gemini_api_key');
+    const payload = {
+        ...tripData,
+        ...(savedApiKey && savedApiKey.trim() ? { apiKey: savedApiKey.trim() } : {})
+    };
+    const response = await axios.post(`${API_URL}/generate`, payload);
     return response.data;
 };
 
@@ -23,7 +28,10 @@ export const saveTrip = async (tripResponse) => {
 };
 
 export const sendTripEmail = async (email, tripData) => {
-    const response = await axios.post(`${API_URL}/email`, { email, tripData });
+    const response = await axios.post(`${API_URL}/email`, {
+        email,
+        tripData
+    });
     return response.data;
 };
 

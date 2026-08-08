@@ -367,7 +367,7 @@ public class TripService {
 
         for (int i = 1; i <= days; i++) {
             int idx = (i - 1) % morningActivities.length;
-            String dayTitle = String.format("Day %d: Exploring %s - %s Highlights", i, dest, interests.get((i - 1) % interests.size()));
+            String dayTitle = String.format("Exploring %s - %s Highlights", dest, interests.get((i - 1) % interests.size()));
             dailyPlans.add(DailyPlanDto.builder()
                     .dayNumber(i)
                     .title(dayTitle)
