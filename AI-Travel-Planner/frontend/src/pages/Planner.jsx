@@ -13,13 +13,27 @@ const EXPERIENCE_OPTIONS = [
   { id: 'Food & Craft', icon: '🍜', label: 'Food & Craft' }
 ];
 
-const OVERSEAS_KEYWORDS = ['paris', 'tokyo', 'japan', 'france', 'bali', 'indonesia', 'london', 'uk', 'usa', 'york', 'rome', 'italy', 'switzerland', 'alps', 'kyoto', 'sydney', 'australia', 'cairo', 'dubai', 'singapore'];
+const getDestinationDistanceCategory = (startLoc, dest) => {
+  if (!dest) return { type: 'medium', multiplier: 1.0, label: 'Intercity Route' };
+  const d = dest.toLowerCase().trim();
+  const s = startLoc ? startLoc.toLowerCase().trim() : '';
 
-const isOverseasRoute = (start, dest) => {
-  if (!dest) return false;
-  const d = dest.toLowerCase();
-  const s = start ? start.toLowerCase() : '';
-  return OVERSEAS_KEYWORDS.some((kw) => d.includes(kw) && !s.includes(kw));
+  const overseasKeywords = ['paris', 'tokyo', 'japan', 'france', 'bali', 'indonesia', 'london', 'uk', 'usa', 'york', 'rome', 'italy', 'switzerland', 'alps', 'kyoto', 'sydney', 'australia', 'cairo', 'dubai', 'singapore', 'thailand', 'bangkok', 'maldives'];
+  if (overseasKeywords.some(kw => d.includes(kw) && !s.includes(kw))) {
+    return { type: 'overseas', multiplier: 1.6, label: 'International Overseas' };
+  }
+
+  const shortKeywords = ['pondicherry', 'pondy', 'agra', 'pune', 'lonavala', 'mysore', 'tirupati', 'mahabalipuram', 'shimla', 'manali', 'chandigarh', 'mathura', 'alibaug', 'coorg', 'ooty', 'vellore', 'kanchipuram'];
+  if (shortKeywords.some(kw => d.includes(kw))) {
+    return { type: 'short', multiplier: 0.65, label: 'Short Distance Route' };
+  }
+
+  const longKeywords = ['delhi', 'kashmir', 'srinagar', 'leh', 'ladakh', 'kolkata', 'guwahati', 'assam', 'sikkim', 'gangtok', 'port blair', 'andaman', 'kerala', 'kochi', 'jaipur', 'ahmedabad'];
+  if (longKeywords.some(kw => d.includes(kw) && !s.includes(kw))) {
+    return { type: 'long', multiplier: 1.35, label: 'Long Distance Interstate' };
+  }
+
+  return { type: 'medium', multiplier: 1.0, label: 'Medium Distance Intercity' };
 };
 
 const Planner = () => {
@@ -45,13 +59,14 @@ const Planner = () => {
   const [tempStartDate, setTempStartDate] = useState('2026-08-15');
   const [tempEndDate, setTempEndDate] = useState('2026-08-20');
 
-  const overseas = isOverseasRoute(startLocation, destination);
+  const routeCat = getDestinationDistanceCategory(startLocation, destination);
+  const isOverseas = routeCat.type === 'overseas';
 
   useEffect(() => {
-    if (overseas && transportationMode !== 'Flight') {
+    if (isOverseas && transportationMode !== 'Flight') {
       setTransportationMode('Flight');
     }
-  }, [overseas, transportationMode]);
+  }, [isOverseas, transportationMode]);
 
   useEffect(() => {
     if (location.state) {
@@ -125,23 +140,43 @@ const Planner = () => {
   };
 
   // Validate inputs before proposing transport amounts
-  const hasValidInputs = destination.trim().length > 0 && parseFloat(budget) > 0 && parseInt(passengers, 10) > 0;
+  const hasValidInputs = destination.trim().length > 0 && parseFloat(budget) >= Math.max(3000, parseInt(passengers, 10) * 1000) && parseInt(passengers, 10) > 0;
 
   const b = parseFloat(budget) || 25000;
   const p = parseInt(passengers, 10) || 1;
 
   let flightPerson, trainPerson, busPerson, carPerson;
-  if (overseas) {
-    flightPerson = Math.round(Math.min(b * 0.40 / p, Math.max(18000.0, b * 0.30 / p)));
+  if (isOverseas) {
+    flightPerson = Math.round(Math.min(b * 0.42 / p, Math.max(16000.0, (b * 0.32 / p) * routeCat.multiplier)));
     trainPerson = Math.round(flightPerson * 0.40);
     busPerson = Math.round(trainPerson * 0.50);
     carPerson = Math.round(trainPerson * 0.65);
   } else {
-    flightPerson = Math.round(Math.min(b * 0.35 / p, Math.max(3500.0, b * 0.25 / p)));
-    trainPerson = Math.round(Math.min(flightPerson * 0.45, Math.max(1200.0, flightPerson * 0.35)));
-    busPerson = Math.round(Math.min(trainPerson * 0.60, Math.max(700.0, trainPerson * 0.45)));
-    carPerson = Math.round(Math.min(trainPerson * 0.80, Math.max(900.0, trainPerson * 0.65)));
+    const baseShare = Math.min(b * 0.32 / p, (b * 0.22 / p) * routeCat.multiplier);
+    flightPerson = Math.round(Math.max(2200.0, baseShare));
+    trainPerson = Math.round(Math.max(800.0, flightPerson * 0.45));
+    busPerson = Math.round(Math.max(500.0, trainPerson * 0.60));
+    carPerson = Math.round(Math.max(650.0, trainPerson * 0.75));
   }
+
+  const isHighBudget = b / p > 35000;
+  const isMidBudget = b / p >= 15000;
+
+  const flightDesc = isHighBudget
+    ? `Business / Premium Economy class return flight for ${p} traveler(s)`
+    : `Economy non-stop return flight for ${p} traveler(s)`;
+
+  const trainDesc = isOverseas
+    ? 'Not available across overseas routes'
+    : (isHighBudget ? `1st AC (1AC) Executive Express Coupe for ${p} traveler(s)` : `2AC / 3AC Reserved Express Train for ${p} traveler(s)`);
+
+  const busDesc = isOverseas
+    ? 'Not available across overseas routes'
+    : (isMidBudget ? `Multi-Axle Volvo AC Sleeper Coach for ${p} traveler(s)` : `AC Seater / Express Coach for ${p} traveler(s)`);
+
+  const carDesc = isOverseas
+    ? 'Not available across overseas routes'
+    : (isHighBudget ? `Chauffeur SUV Highway Private Cab for ${p} traveler(s)` : `Self-Drive / Sedan Cab covering fuel & tolls for ${p} traveler(s)`);
 
   const transportOptions = [
     {
@@ -149,8 +184,8 @@ const Planner = () => {
       icon: '✈️',
       costPerPerson: flightPerson,
       roundTripCost: flightPerson * p,
-      estimatedDuration: '2h 45m (Non-stop)',
-      description: `Direct non-stop flight including return tickets for ${p} traveler(s) & baggage`,
+      estimatedDuration: isOverseas ? '9h 15m (International)' : (routeCat.type === 'short' ? '1h 10m' : '2h 45m'),
+      description: flightDesc,
       available: true
     },
     {
@@ -158,27 +193,27 @@ const Planner = () => {
       icon: '🚆',
       costPerPerson: trainPerson,
       roundTripCost: trainPerson * p,
-      estimatedDuration: '6h 15m (Express)',
-      description: overseas ? 'Not available across overseas routes' : `Express intercity train with reserved seats for ${p} traveler(s)`,
-      available: !overseas
+      estimatedDuration: routeCat.type === 'short' ? '2h 30m (Express)' : '6h 15m (Superfast)',
+      description: trainDesc,
+      available: !isOverseas
     },
     {
       mode: 'Bus',
       icon: '🚌',
       costPerPerson: busPerson,
       roundTripCost: busPerson * p,
-      estimatedDuration: '8h 30m (AC Sleeper)',
-      description: overseas ? 'Not available across overseas routes' : `AC sleeper coach with reclining seats for ${p} traveler(s)`,
-      available: !overseas
+      estimatedDuration: routeCat.type === 'short' ? '3h 15m (AC Bus)' : '8h 30m (AC Sleeper)',
+      description: busDesc,
+      available: !isOverseas
     },
     {
       mode: 'Car / Drive',
       icon: '🚗',
       costPerPerson: carPerson,
       roundTripCost: carPerson * p,
-      estimatedDuration: '7h 10m (Road trip)',
-      description: overseas ? 'Not available across overseas routes' : `Self-drive / highway trip covering fuel & tolls for ${p} traveler(s)`,
-      available: !overseas
+      estimatedDuration: routeCat.type === 'short' ? '2h 45m (Drive)' : '7h 10m (Road trip)',
+      description: carDesc,
+      available: !isOverseas
     }
   ];
 
@@ -231,7 +266,7 @@ const Planner = () => {
               <input
                 type="text"
                 className="input-with-icon"
-                placeholder="Search any city, state, or country (e.g. Delhi, Paris, Goa)"
+                placeholder="Search any city, state, or country (e.g. Delhi, Paris, Goa, Pondicherry)"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 required
@@ -283,7 +318,7 @@ const Planner = () => {
               </label>
               <input
                 type="number"
-                min="1000"
+                min="3000"
                 step="1000"
                 className="input-with-icon"
                 style={{ paddingLeft: '16px', paddingRight: '16px' }}
@@ -316,10 +351,12 @@ const Planner = () => {
           <div style={{ backgroundColor: '#fafbfd', border: '1px solid var(--border)', borderRadius: '16px', padding: '24px', marginTop: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
               <div>
-                <h3 style={{ fontSize: '1.25rem' }}>Available Transportation</h3>
+                <h3 style={{ fontSize: '1.25rem' }}>
+                  Available Transportation ({routeCat.label})
+                </h3>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                   {hasValidInputs
-                    ? `Proposed return transit fares for ${p} member${p > 1 ? 's' : ''} (${startLocation || 'Origin'} ➔ ${destination})`
+                    ? `Fares dynamically allocated from budget for ${p} member${p > 1 ? 's' : ''} (${startLocation || 'Origin'} ➔ ${destination})`
                     : 'Fill in destination & budget above to calculate estimated fares'}
                 </p>
               </div>

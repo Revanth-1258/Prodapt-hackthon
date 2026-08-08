@@ -457,22 +457,44 @@ public class TripService {
         boolean isOverseas = isOverseasRoute(startLoc, dest);
         String mode = selectedMode != null ? selectedMode : "Flight";
 
+        double distMultiplier = isOverseas ? 1.6 : (isShortRoute(dest) ? 0.65 : (isLongRoute(startLoc, dest) ? 1.35 : 1.0));
+
         double baseFlightPerson;
         double baseTrainPerson;
         double baseBusPerson;
         double baseCarPerson;
 
         if (isOverseas) {
-            baseFlightPerson = Math.round(Math.min(budget * 0.40 / passengers, Math.max(18000.0, budget * 0.30 / passengers)) * 100.0) / 100.0;
+            baseFlightPerson = Math.round(Math.min(budget * 0.42 / passengers, Math.max(16000.0, (budget * 0.32 / passengers) * distMultiplier)) * 100.0) / 100.0;
             baseTrainPerson = Math.round(baseFlightPerson * 0.40 * 100.0) / 100.0;
             baseBusPerson = Math.round(baseTrainPerson * 0.50 * 100.0) / 100.0;
             baseCarPerson = Math.round(baseTrainPerson * 0.65 * 100.0) / 100.0;
         } else {
-            baseFlightPerson = Math.round(Math.min(budget * 0.35 / passengers, Math.max(3500.0, budget * 0.25 / passengers)) * 100.0) / 100.0;
-            baseTrainPerson = Math.round(Math.min(baseFlightPerson * 0.45, Math.max(1200.0, baseFlightPerson * 0.35)) * 100.0) / 100.0;
-            baseBusPerson = Math.round(Math.min(baseTrainPerson * 0.60, Math.max(700.0, baseTrainPerson * 0.45)) * 100.0) / 100.0;
-            baseCarPerson = Math.round(Math.min(baseTrainPerson * 0.80, Math.max(900.0, baseTrainPerson * 0.65)) * 100.0) / 100.0;
+            double baseShare = Math.min(budget * 0.32 / passengers, (budget * 0.22 / passengers) * distMultiplier);
+            baseFlightPerson = Math.round(Math.max(2200.0, baseShare) * 100.0) / 100.0;
+            baseTrainPerson = Math.round(Math.max(800.0, baseFlightPerson * 0.45) * 100.0) / 100.0;
+            baseBusPerson = Math.round(Math.max(500.0, baseTrainPerson * 0.60) * 100.0) / 100.0;
+            baseCarPerson = Math.round(Math.max(650.0, baseTrainPerson * 0.75) * 100.0) / 100.0;
         }
+
+        boolean isHighBudget = (budget / passengers) > 35000;
+        boolean isMidBudget = (budget / passengers) >= 15000;
+
+        String flightDesc = isHighBudget
+                ? "Business / Premium Economy class return flight for " + passengers + " traveler(s)"
+                : "Economy non-stop return flight for " + passengers + " traveler(s)";
+
+        String trainDesc = isOverseas
+                ? "Not available across overseas routes"
+                : (isHighBudget ? "1st AC (1AC) Executive Express Coupe for " + passengers + " traveler(s)" : "2AC / 3AC Reserved Express Train for " + passengers + " traveler(s)");
+
+        String busDesc = isOverseas
+                ? "Not available across overseas routes"
+                : (isMidBudget ? "Multi-Axle Volvo AC Sleeper Coach for " + passengers + " traveler(s)" : "AC Seater / Express Coach for " + passengers + " traveler(s)");
+
+        String carDesc = isOverseas
+                ? "Not available across overseas routes"
+                : (isHighBudget ? "Chauffeur SUV Highway Private Cab for " + passengers + " traveler(s)" : "Self-Drive / Sedan Cab covering fuel & tolls for " + passengers + " traveler(s)");
 
         List<TransportationOptionDto> list = new ArrayList<>();
 
@@ -483,8 +505,8 @@ public class TripService {
                 .costPerPerson(baseFlightPerson)
                 .roundTripCost(baseFlightPerson * passengers)
                 .passengers(passengers)
-                .estimatedDuration("2h 45m (Non-stop)")
-                .description("Direct non-stop flight including return tickets for " + passengers + " traveler(s) & carry-on baggage")
+                .estimatedDuration(isOverseas ? "9h 15m (International)" : (distMultiplier < 0.8 ? "1h 10m" : "2h 45m"))
+                .description(flightDesc)
                 .available(true)
                 .selected(mode.equalsIgnoreCase("Flight") || isOverseas)
                 .build());
@@ -496,8 +518,8 @@ public class TripService {
                 .costPerPerson(baseTrainPerson)
                 .roundTripCost(baseTrainPerson * passengers)
                 .passengers(passengers)
-                .estimatedDuration("6h 15m (Express)")
-                .description(isOverseas ? "Not available across overseas routes" : "Express intercity train with reserved seats for " + passengers + " traveler(s)")
+                .estimatedDuration(distMultiplier < 0.8 ? "2h 30m (Express)" : "6h 15m (Superfast)")
+                .description(trainDesc)
                 .available(!isOverseas)
                 .selected(!isOverseas && mode.equalsIgnoreCase("Train"))
                 .build());
@@ -509,8 +531,8 @@ public class TripService {
                 .costPerPerson(baseBusPerson)
                 .roundTripCost(baseBusPerson * passengers)
                 .passengers(passengers)
-                .estimatedDuration("8h 30m (AC Sleeper)")
-                .description(isOverseas ? "Not available across overseas routes" : "AC sleeper coach with reclining seats for " + passengers + " traveler(s)")
+                .estimatedDuration(distMultiplier < 0.8 ? "3h 15m (AC Bus)" : "8h 30m (AC Sleeper)")
+                .description(busDesc)
                 .available(!isOverseas)
                 .selected(!isOverseas && mode.equalsIgnoreCase("Bus"))
                 .build());
@@ -522,13 +544,34 @@ public class TripService {
                 .costPerPerson(baseCarPerson)
                 .roundTripCost(baseCarPerson * passengers)
                 .passengers(passengers)
-                .estimatedDuration("7h 10m (Road trip)")
-                .description(isOverseas ? "Not available across overseas routes" : "Self-drive / highway trip covering fuel & tolls for " + passengers + " traveler(s)")
+                .estimatedDuration(distMultiplier < 0.8 ? "2h 45m (Drive)" : "7h 10m (Road trip)")
+                .description(carDesc)
                 .available(!isOverseas)
                 .selected(!isOverseas && (mode.equalsIgnoreCase("Car") || mode.equalsIgnoreCase("Car / Drive")))
                 .build());
 
         return list;
+    }
+
+    private boolean isShortRoute(String dest) {
+        if (dest == null) return false;
+        String d = dest.toLowerCase();
+        String[] shortKw = {"pondicherry", "pondy", "agra", "pune", "lonavala", "mysore", "tirupati", "mahabalipuram", "shimla", "manali", "chandigarh", "mathura", "coorg", "ooty"};
+        for (String kw : shortKw) {
+            if (d.contains(kw)) return true;
+        }
+        return false;
+    }
+
+    private boolean isLongRoute(String startLoc, String dest) {
+        if (dest == null) return false;
+        String d = dest.toLowerCase();
+        String s = startLoc != null ? startLoc.toLowerCase() : "";
+        String[] longKw = {"delhi", "kashmir", "srinagar", "leh", "ladakh", "kolkata", "guwahati", "assam", "sikkim", "gangtok", "port blair", "andaman", "kerala", "kochi", "jaipur"};
+        for (String kw : longKw) {
+            if (d.contains(kw) && !s.contains(kw)) return true;
+        }
+        return false;
     }
 
     private boolean isOverseasRoute(String startLoc, String dest) {
