@@ -21,13 +21,25 @@ function App() {
   const [savedKeyMsg, setSavedKeyMsg] = useState('');
 
   useEffect(() => {
+    let isMounted = true;
     const verifyBackend = async () => {
-      const res = await checkHealth();
-      setServerOnline(res && res.status === 'running');
+      try {
+        const res = await checkHealth();
+        if (isMounted) {
+          const isOnline = res && (res.status === 'running' || res.status === 'OK' || res === 'running');
+          setServerOnline(Boolean(isOnline));
+        }
+      } catch (err) {
+        if (isMounted) setServerOnline(false);
+      }
     };
+
     verifyBackend();
-    const interval = setInterval(verifyBackend, 10000);
-    return () => clearInterval(interval);
+    const interval = setInterval(verifyBackend, 5000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleLogout = () => {
