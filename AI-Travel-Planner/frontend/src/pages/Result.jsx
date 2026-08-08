@@ -53,6 +53,12 @@ const Result = ({ user }) => {
     e.preventDefault();
     if (!emailInput.trim()) return;
 
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$/i;
+    if (!emailRegex.test(emailInput.trim())) {
+      setEmailErrorMsg('Please enter a valid email address ending with .com (e.g. user@gmail.com).');
+      return;
+    }
+
     setSendingEmail(true);
     setEmailErrorMsg('');
     try {

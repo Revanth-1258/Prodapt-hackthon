@@ -24,6 +24,12 @@ const Signup = ({ onLogin }) => {
       setError('Please enter all required fields.');
       return;
     }
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$/i;
+    if (!emailRegex.test(email.trim())) {
+      setError('Please enter a valid email address ending with .com (e.g. user@gmail.com).');
+      return;
+    }
+
     if (!isLoginMode && !name.trim()) {
       setError('Please enter your full name.');
       return;

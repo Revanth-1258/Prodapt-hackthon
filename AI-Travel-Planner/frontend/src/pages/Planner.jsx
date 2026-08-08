@@ -87,6 +87,20 @@ const Planner = () => {
       return;
     }
 
+    const bVal = parseFloat(budget);
+    const pVal = parseInt(passengers, 10);
+    const minRequiredBudget = Math.max(3000, pVal * 1000);
+
+    if (isNaN(bVal) || bVal < minRequiredBudget) {
+      setError(`Invalid budget amount! Minimum budget required is ₹${minRequiredBudget.toLocaleString('en-IN')} (at least ₹1,000 per member).`);
+      return;
+    }
+
+    if (bVal > 10000000) {
+      setError('Invalid budget amount! Maximum allowed budget is ₹1,00,00,000.');
+      return;
+    }
+
     setError('');
     setLoading(true);
 
@@ -96,8 +110,8 @@ const Planner = () => {
         destination: destination.trim(),
         travelDates: travelDates || 'Flexible dates',
         transportationMode,
-        passengers: parseInt(passengers, 10),
-        budget: parseFloat(budget),
+        passengers: pVal,
+        budget: bVal,
         travelStyle,
         interests: selectedExperiences
       });

@@ -73,6 +73,15 @@ const Home = ({ user }) => {
     e.preventDefault();
     if (!destination.trim()) return;
 
+    const bVal = parseFloat(budget);
+    const pVal = parseInt(passengers, 10);
+    const minRequiredBudget = Math.max(3000, pVal * 1000);
+
+    if (isNaN(bVal) || bVal < minRequiredBudget || bVal > 10000000) {
+      alert(`Invalid budget amount! Minimum budget required is ₹${minRequiredBudget.toLocaleString('en-IN')}.`);
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await generateTrip({
@@ -80,8 +89,8 @@ const Home = ({ user }) => {
         destination: destination.trim(),
         travelDates: travelDates || 'Flexible dates',
         transportationMode,
-        passengers: parseInt(passengers, 10),
-        budget: parseFloat(budget),
+        passengers: pVal,
+        budget: bVal,
         travelStyle,
         interests: selectedExperiences
       });
@@ -100,7 +109,7 @@ const Home = ({ user }) => {
   };
 
   // Validate inputs before proposing transport amounts
-  const hasValidInputs = destination.trim().length > 0 && parseFloat(budget) > 0 && parseInt(passengers, 10) > 0;
+  const hasValidInputs = destination.trim().length > 0 && parseFloat(budget) >= Math.max(3000, parseInt(passengers, 10) * 1000) && parseInt(passengers, 10) > 0;
 
   const b = parseFloat(budget) || 25000;
   const p = parseInt(passengers, 10) || 1;

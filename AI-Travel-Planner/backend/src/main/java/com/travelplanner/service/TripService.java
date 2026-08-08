@@ -140,7 +140,11 @@ public class TripService {
     }
 
     public Map<String, String> sendTripEmail(EmailRequest emailRequest) {
-        String recipient = emailRequest.getEmail();
+        String recipient = emailRequest != null ? emailRequest.getEmail() : null;
+        if (recipient == null || !recipient.trim().toLowerCase().endsWith(".com") || !recipient.contains("@")) {
+            throw new IllegalArgumentException("Invalid email address! Email must end with .com (e.g. user@gmail.com).");
+        }
+
         TripResponse trip = emailRequest.getTripData();
 
         StringBuilder sb = new StringBuilder();
